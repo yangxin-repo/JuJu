@@ -1,3 +1,12 @@
+#' update_screen_flag
+#'
+#' @export
+setGeneric(name = "update_screen_flag",
+           def = function(database,
+                          screen_flag,
+                          ...){
+             standardGeneric("update_screen_flag")
+           })
 
 #' insert_literature_doi_JuJu
 #'

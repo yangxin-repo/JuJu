@@ -4,7 +4,7 @@
 \alias{create_literature_table_JuJu,DataBaseJuJu-method}
 \title{create_literature_table_JuJu}
 \usage{
-\S4method{create_literature_table_JuJu}{DataBaseJuJu}(database, ...)
+\S4method{create_literature_table_JuJu}{DataBaseJuJu}(database, force_replace = FALSE, ...)
 }
 \description{
 create_literature_table_JuJu

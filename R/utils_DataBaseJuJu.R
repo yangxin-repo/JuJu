@@ -1,5 +1,4 @@
 
-
 #' create_screen_table_JuJu
 #'
 #' @export
@@ -75,3 +74,13 @@ get_bibliography_from_directory <- function(directory,
   )
 
 }
+
+#' create_literature_table_JuJu
+#'
+#' @export
+setGeneric(name = "create_literature_table_JuJu",
+           def = function(database,
+                          force_replace = FALSE,
+                          ...){
+             standardGeneric("create_literature_table_JuJu")
+           })

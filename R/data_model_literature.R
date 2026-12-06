@@ -33,13 +33,22 @@ setMethod(f="insert_literature_doi_JuJu",
             doi <- unlist(doi) |>
               as.character()
 
-            diff_doi <- read_table_JuJu(database = database,
-                                        table_name = "literature",
-                                        schema = "literatureJuJu") |>
-              dplyr::select(doi) |>
-              unlist() |>
-              as.character() |>
-              setdiff(doi)
+            liter_tbl <-  read_table_JuJu(database = database,
+                                          table_name = "literature",
+                                          schema = "literatureJuJu")
+
+            if (nrow(liter_tbl) > 0) {
+              diff_doi <- liter_tbl |>
+                dplyr::select(doi) |>
+                unlist() |>
+                as.character() |>
+                setdiff(doi)
+
+            }else{
+
+              diff_doi <- doi
+
+            }
 
             literature_id <- paste0(
               DBI::dbQuoteIdentifier(database@dbconnection, "literatureJuJu"),
@@ -145,3 +154,12 @@ setMethod(f = "build_bibliography_DataBaseJuJu",
             invisible(NULL)
 
           })
+
+#' update_screen_flag
+#'
+#' @export
+setMethod(f = "update_screen_flag",
+          signature = signature(database="DataBaseJuJu"),
+          definition = function(database,
+                                screen_flag,
+                                ...){})

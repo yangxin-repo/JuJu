@@ -38,7 +38,8 @@ setGeneric(name = "is_alive_BrowserJuJu",
 #' @export
 setGeneric(name = "screenJuJu",
            def = function(browser,
-                          data,
+                          database,
+                          table_na,
                           screen,
                           save_path=getwd(),
                           ...){

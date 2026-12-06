@@ -183,14 +183,6 @@ setMethod(f = "create_schema_JuJu",
 
           })
 
-#' create_literature_table_JuJu
-#'
-#' @export
-setGeneric(name = "create_literature_table_JuJu",
-           def = function(database,
-                          ...){
-             standardGeneric("create_literature_table_JuJu")
-           })
 
 #' create_literature_table_JuJu
 #'
@@ -198,6 +190,7 @@ setGeneric(name = "create_literature_table_JuJu",
 setMethod(f = "create_literature_table_JuJu",
           signature = signature(database="DataBaseJuJu"),
           definition = function(database,
+                                force_replace = FALSE,
                                 ...){
 
             create_schema_JuJu(database=database,
@@ -209,12 +202,40 @@ setMethod(f = "create_literature_table_JuJu",
               DBI::dbQuoteIdentifier(database@dbconnection, "literature")
             )
 
+            if (force_replace) {
+              confirm <- utils::askYesNo(
+                paste0(
+                  "Are you sure you want to drop table ", table_id,
+                  " and all dependent objects, then recreate it?\n",
+                  "This operation cannot be undone."
+                ),
+                default = FALSE
+              )
+
+              if (confirm) {
+                DBI::dbExecute(
+                  database@dbconnection,
+                  glue::glue("DROP TABLE IF EXISTS {table_id} CASCADE")
+                )
+              }
+
+            }
+
             DBI::dbExecute(database@dbconnection,
                            glue::glue("
                            CREATE TABLE IF NOT EXISTS {table_id} (
                            id BIGSERIAL PRIMARY KEY,
                            doi TEXT NOT NULL UNIQUE,
-                           screen_flag SMALLINT NOT NULL DEFAULT 0,
+
+                           screen_flag SMALLINT NOT NULL DEFAULT 10,
+                           CHECK (
+                            screen_flag IN (
+                                  10, 11, 12, 13,
+                                  20, 21, 22, 23,
+                                  30, 31, 32, 33
+                              )
+                           ),
+
                            created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
                            updated_at TIMESTAMPTZ NOT NULL DEFAULT now())
                                       "))
@@ -264,7 +285,14 @@ setMethod(f = "create_screen_table_JuJu",
                            doi TEXT NOT NULL UNIQUE,
                            title TEXT,
                            abstract TEXT,
-                           screen_flag SMALLINT NOT NULL DEFAULT 0,
+                           screen_flag SMALLINT NOT NULL DEFAULT 10,
+                           CHECK (
+                            screen_flag IN (
+                                  10, 11, 12, 13,
+                                  20, 21, 22, 23,
+                                  30, 31, 32, 33
+                              )
+                           ),
 
                            CONSTRAINT fk_literature_doi
                            FOREIGN KEY (doi)

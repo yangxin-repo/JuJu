@@ -19,10 +19,10 @@ Config/roxygen2/version: 8.1.1
 Collate: 
     'ZZZ.R'
     'class-GeomSegmentJuJu.R'
-    'utils_BrowserJuJu.R'
-    'class_BrowserJuJu.R'
     'utils_DataBaseJuJu.R'
     'class_DataBaseJuJu.R'
+    'utils_BrowserJuJu.R'
+    'class_BrowserJuJu.R'
     'utils_data_model.R'
     'data_model_literature.R'
     'searching_keywords.R'

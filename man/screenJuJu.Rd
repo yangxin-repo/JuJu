@@ -4,7 +4,7 @@
 \alias{screenJuJu}
 \title{screenJuJu}
 \usage{
-screenJuJu(browser, data, screen, save_path = getwd(), ...)
+screenJuJu(browser, database, table_na, screen, save_path = getwd(), ...)
 }
 \description{
 screenJuJu

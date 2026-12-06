@@ -1,5 +1,6 @@
 
 import subprocess
+import sys
 import uuid
 
 from playwright.sync_api import sync_playwright
@@ -184,7 +185,26 @@ def export(save_dir:str,
     
     return None
 
+def start_save_monitor(script:str,
+                       port:int,
+                       shiny_url:str,
+                       filename:str) -> int:
 
+  process = subprocess.Popen(
+        [
+            sys.executable,
+            script,
+            str(port),
+            shiny_url,
+            filename
+        ],
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        creationflags=subprocess.CREATE_NO_WINDOW
+    )
+
+  return process.pid
 
 
 

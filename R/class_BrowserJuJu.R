@@ -1,4 +1,5 @@
 #' @include utils_BrowserJuJu.R
+#' @include class_DataBaseJuJu.R
 NULL
 
 #' the S4 Class BrowserJuJu
@@ -163,12 +164,19 @@ setMethod(f = "exportJuJu",
 #'
 #' @export
 setMethod(f = "screenJuJu",
-          signature = signature(browser="BrowserJuJu"),
+          signature = signature(browser="BrowserJuJu",
+                                database="DataBaseJuJu"),
           definition = function(browser,
-                                data,
+                                database,
+                                table_na,
                                 screen,
                                 save_path=getwd(),
                                 ...){
+
+            data <- read_table_JuJu(database = database,
+                                   table_name = table_na,
+                                   schema = "literatureJuJu") |>
+              as.data.frame()
 
             port_num <- sum(
               startsWith(
@@ -219,6 +227,48 @@ setMethod(f = "screenJuJu",
 
             reticulate::py$open_page(url=glue::glue("http://127.0.0.1:{as.integer(4231L+port_num)}"),
                                      port= as.integer(browser@port))
+
+            save_monitor_pid <- reticulate::py$start_save_monitor(script= system.file("Python",
+                                                                  "monitor_save_data.py",
+                                                                  package = "JuJu"),
+                                                                  port=as.integer(browser@port),
+                                                                  shiny_url=glue::glue("http://127.0.0.1:{as.integer(4231L+port_num)}"),
+                                                                  filename=table_na)
+
+            assign(x = paste0("save_data_",screen,
+                              "_",screen_process$get_pid(),
+                              "_",as.integer(4231L+port_num)),
+                   value = ps::ps_handle(save_monitor_pid),
+                   envir = browser@process_env)
+
+            listening_shiny_process <- callr::r_bg(
+              func = function(browser,
+                              shiny_pid) {
+                shiny_prc <- ps::ps_handle(shiny_pid)
+
+                while(TRUE){
+                  if (ps::ps_is_running(shiny_prc)) {
+
+                    Sys.sleep(1)
+
+                  }else{
+
+                    cat("shiny is shutdown")
+
+                    break
+
+                  }
+                }
+              },
+              args = list(browser = browser,
+                          shiny_pid = screen_process$get_pid()),
+              supervise = TRUE)
+
+            assign(x = paste0("listening_shiny_",screen,
+                              "_",listening_shiny_process$get_pid(),
+                              "_",as.integer(4231L+port_num)),
+                   value = listening_shiny_process,
+                   envir = browser@process_env)
 
             invisible(NULL)
 
