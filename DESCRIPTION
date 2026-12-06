@@ -1,0 +1,40 @@
+Package: JuJu
+Title: Statistical Analysis-JuJu
+Version: 1.0.0
+Authors@R: 
+    person("Yangxin", "Zhang", , "yangxin_0624@outlook.com", role = c("aut", "cre"))
+Description: Conduct statistical analysis for academic article.
+License: MIT + file LICENSE
+Encoding: UTF-8
+Roxygen: list(markdown = TRUE)
+Imports: 
+    data.table,
+    tidyverse,
+    reticulate,
+    DBI,
+    RPostgres,
+    glue,
+    revtools
+Config/roxygen2/version: 8.1.1
+Collate: 
+    'ZZZ.R'
+    'class-GeomSegmentJuJu.R'
+    'utils_BrowserJuJu.R'
+    'class_BrowserJuJu.R'
+    'utils_DataBaseJuJu.R'
+    'class_DataBaseJuJu.R'
+    'utils_data_model.R'
+    'data_model_literature.R'
+    'searching_keywords.R'
+    'utills-description_statistical_analysis.R'
+    'utils-ANOVA.R'
+    'utils-export_data.table.R'
+    'utils-general.R'
+    'utils-geom_segment_JuJu.R'
+    'utils-graph.R'
+    'utils-integrated_analysis_pipeline.R'
+    'utils-panel.R'
+    'utils-shaprio_test.R'
+    'utils-t_test.R'
+    'utils-t_test_barchart.R'
+    'utils_query.R'
