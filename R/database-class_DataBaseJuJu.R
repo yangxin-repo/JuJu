@@ -1,4 +1,4 @@
-#' @include utils_DataBaseJuJu.R
+#' @include database-utils_DataBaseJuJu.R
 NULL
 
 #' the S4 Class DataBaseJuJu
@@ -7,7 +7,6 @@ NULL
 #' @slot host the host
 #' @slot user the user
 #' @slot port the port
-#' @slot password the password
 #' @export
 
 setClass(Class="DataBaseJuJu",
@@ -16,7 +15,6 @@ setClass(Class="DataBaseJuJu",
            host="character",
            user="character",
            port="numeric",
-           password="character",
            dbinformation="list",
            dbconnection="ANY"
          ))
@@ -25,112 +23,39 @@ setClass(Class="DataBaseJuJu",
 #'
 #' @export
 
-DataBaseJuJu <- function(password,
-                         dbname="postgres",
+DataBaseJuJu <- function(dbname="postgres",
                          host="localhost",
                          user="postgres",
                          port=5432){
 
-  if (dbname == "postgres") {
+  tryCatch(
+    expr = {
+      con <- build_database_connection(dbname=dbname,
+                                       host=host,
+                                       user=user,
+                                       port=port)
+    },
+    error = function(e){
 
-    con <- DBI::dbConnect(RPostgres::Postgres(),
-                          dbname=dbname,
-                          host = host,
-                          user = user,
-                          port = as.integer(port),
-                          password=password)
+      con <- build_database_connection(dbname=dbname,
+                                       host=host,
+                                       user=user,
+                                       port=port,
+                                       password = password_enter_window())
 
-  } else {
-
-    con <- DBI::dbConnect(RPostgres::Postgres(),
-                          dbname="postgres",
-                          host = host,
-                          user = user,
-                          port = as.integer(port),
-                          password=password)
-
-    if (database_exists(con,dbname)) {
-
-      con <- DBI::dbConnect(RPostgres::Postgres(),
-                            dbname=dbname,
-                            host = host,
-                            user = user,
-                            port = as.integer(port),
-                            password=password)
-
-    } else {
-
-      sql <- paste0("CREATE DATABASE ",
-                    DBI::dbQuoteIdentifier(con, dbname))
-
-      DBI::dbExecute(con, sql)
-
-      con <- DBI::dbConnect(RPostgres::Postgres(),
-                            dbname=dbname,
-                            host = host,
-                            user = user,
-                            port = as.integer(port),
-                            password=password)
-
-    }
-  }
-
-  database_na <- DBI::dbGetQuery(con,
-                                "
-                                SELECT datname
-                                FROM pg_database
-                                WHERE datistemplate = FALSE
-                                ORDER BY datname
-                                ") |>
-    unlist()
-
-  schema_na <- DBI::dbGetQuery(con,
-                              "
-                              SELECT schema_name
-                              FROM information_schema.schemata
-                              ORDER BY schema_name
-                            ") |>
-    unlist()
-
-  table_na <- lapply(schema_na,function(schema,
-                                        con){
-    DBI::dbGetQuery(con,
-      "
-      SELECT table_name
-      FROM information_schema.tables
-      WHERE table_schema = $1
-      ORDER BY table_name
-      ",
-      params = list(schema))$table_name
-  },
-  con=con) |>
-    setNames(schema_na)
+    })
 
   database <- new(Class = "DataBaseJuJu",
                   dbname = dbname,
                   host = host,
                   user = user,
                   port = as.integer(port),
-                  password=password,
                   dbconnection=con,
-                  dbinformation=list("database"=database_na,
-                                     "schema"=schema_na,
-                                     "table"=table_na))
+                  dbinformation=get_database_info(con))
 
   return(database)
 
 }
-
-#' read_table_JuJu
-#'
-#' @export
-setGeneric(name = "read_table_JuJu",
-           def = function(database,
-                          table_name,
-                          schema="public",
-                          ...){
-             standardGeneric("read_table_JuJu")
-           })
 
 #' read_table_JuJu
 #'
@@ -142,7 +67,7 @@ setMethod(f = "read_table_JuJu",
                                 schema="public",
                                 ...){
 
-            database <- verify_connection_JuJu(database)
+            database <- verify_database_connection(database)
             df <- DBI::dbReadTable(database@dbconnection,
                                    DBI::Id(schema = schema,
                                            table = table_name)) |>
@@ -155,161 +80,173 @@ setMethod(f = "read_table_JuJu",
 #' create_schema_JuJu
 #'
 #' @export
-setGeneric(name = "create_schema_JuJu",
-           def = function(database,
-                          schema_name,
-                          ...){
-             standardGeneric("create_schema_JuJu")
-           })
-
-#' create_schema_JuJu
-#'
-#' @export
 setMethod(f = "create_schema_JuJu",
           signature = signature(database="DataBaseJuJu"),
           definition = function(database,
                                 schema_name,
+                                force=FALSE,
+                                force_verification=TRUE,
                                 ...){
 
-            sql <- paste0(
-              "CREATE SCHEMA IF NOT EXISTS ",
-              DBI::dbQuoteIdentifier(database@dbconnection, schema_name)
-            )
+            DBI::dbExecute(
+              database@dbconnection,
+              "SET client_min_messages TO WARNING"
+              )
+            database <- verify_database_connection(database)
 
-            DBI::dbExecute(database@dbconnection,
-                           sql)
+            schema_sql <- DBI::dbQuoteIdentifier(database@dbconnection, schema_name)
 
-            invisible(schema_name)
-
-          })
-
-
-#' create_literature_table_JuJu
-#'
-#' @export
-setMethod(f = "create_literature_table_JuJu",
-          signature = signature(database="DataBaseJuJu"),
-          definition = function(database,
-                                force_replace = FALSE,
-                                ...){
-
-            create_schema_JuJu(database=database,
-                               schema_name="literatureJuJu")
-
-            table_id <- paste0(
-              DBI::dbQuoteIdentifier(database@dbconnection, "literatureJuJu"),
-              ".",
-              DBI::dbQuoteIdentifier(database@dbconnection, "literature")
-            )
-
-            if (force_replace) {
-              confirm <- utils::askYesNo(
+            if (force && force_verification) {
+              force <- utils::askYesNo(
                 paste0(
-                  "Are you sure you want to drop table ", table_id,
+                  "Are you sure you want to drop table ", schema_name,
                   " and all dependent objects, then recreate it?\n",
                   "This operation cannot be undone."
                 ),
                 default = FALSE
               )
-
-              if (confirm) {
-                DBI::dbExecute(
-                  database@dbconnection,
-                  glue::glue("DROP TABLE IF EXISTS {table_id} CASCADE")
-                )
-              }
-
             }
 
-            DBI::dbExecute(database@dbconnection,
-                           glue::glue("
-                           CREATE TABLE IF NOT EXISTS {table_id} (
-                           id BIGSERIAL PRIMARY KEY,
-                           doi TEXT NOT NULL UNIQUE,
-
-                           screen_flag SMALLINT NOT NULL DEFAULT 10,
-                           CHECK (
-                            screen_flag IN (
-                                  10, 11, 12, 13,
-                                  20, 21, 22, 23,
-                                  30, 31, 32, 33
-                              )
-                           ),
-
-                           created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-                           updated_at TIMESTAMPTZ NOT NULL DEFAULT now())
-                                      "))
-
-            invisible(NULL)
-
-          })
-
-
-#' create_screen_table_JuJu
-#'
-#' @export
-setMethod(f = "create_screen_table_JuJu",
-          signature = signature(database="DataBaseJuJu"),
-          definition = function(database,
-                                table_name,
-                                replace = FALSE,
-                                ...){
-
-            schema_id <- DBI::dbQuoteIdentifier(database@dbconnection, "literatureJuJu")
-
-            table_id <- paste0(
-              schema_id,
-              ".",
-              DBI::dbQuoteIdentifier(database@dbconnection, table_name)
-            )
-
-            refer_id <- paste0(
-              schema_id,
-              ".",
-              DBI::dbQuoteIdentifier(database@dbconnection, "literature")
-              )
-
-            if (replace) {
+            if (force) {
 
               DBI::dbExecute(
                 database@dbconnection,
-                glue::glue("DROP TABLE IF EXISTS {table_id} CASCADE")
+                paste0("DROP SCHEMA IF EXISTS ",
+                       schema_sql,
+                       " CASCADE")
+              )
+
+              DBI::dbExecute(
+                database@dbconnection,
+                paste0("CREATE SCHEMA ",
+                       schema_sql)
+              )
+
+            }else{
+
+              DBI::dbExecute(
+                database@dbconnection,
+                paste0("CREATE SCHEMA IF NOT EXISTS ",
+                       schema_sql)
               )
 
             }
 
-            DBI::dbExecute(database@dbconnection,
-                           glue::glue("
-                           CREATE TABLE IF NOT EXISTS {table_id} (
-                           id BIGSERIAL PRIMARY KEY,
-                           doi TEXT NOT NULL UNIQUE,
-                           title TEXT,
-                           abstract TEXT,
-                           screen_flag SMALLINT NOT NULL DEFAULT 10,
-                           CHECK (
-                            screen_flag IN (
-                                  10, 11, 12, 13,
-                                  20, 21, 22, 23,
-                                  30, 31, 32, 33
-                              )
-                           ),
+            database@dbinformation <- get_database_info(database@dbconnection)
 
-                           CONSTRAINT fk_literature_doi
-                           FOREIGN KEY (doi)
-                           REFERENCES {refer_id}(doi)
-                           ON DELETE CASCADE
-                           )"))
-
-            sync_trigger_JuJu(database = database,
-                              from_table = "literature",
-                              to_table = table_name,
-                              schema_name = "literatureJuJu",
-                              sync_col = "screen_flag",
-                              foreign_col = "doi",
-                              init=TRUE)
+            return(database)
 
           })
 
+#' create_table_JuJu
+#'
+#' @export
+setMethod(f = "create_table_JuJu",
+          signature = signature(database="DataBaseJuJu",
+                                cols_def="character"),
+          definition = function(database,
+                                schema_name,
+                                table_name,
+                                cols_def="()",
+                                force=FALSE,
+                                force_verification=TRUE,
+                                ...){
+
+            DBI::dbExecute(
+              database@dbconnection,
+              "SET client_min_messages TO WARNING"
+            )
+
+            database <- verify_database_connection(database)
+
+            create_schema_JuJu(database = database,
+                               schema_name = schema_name)
+
+            schema_sql <- DBI::dbQuoteIdentifier(database@dbconnection, schema_name)
+            table_sql <- DBI::dbQuoteIdentifier(database@dbconnection, table_name)
+
+            create_sql <- paste0(
+              "CREATE TABLE ",
+              if (!force) "IF NOT EXISTS " else "",
+              schema_sql, ".", table_sql
+            )
+
+            create_sql <- glue::glue("{create_sql}
+                                      {cols_def}")
+
+            if (force && force_verification) {
+              force <- utils::askYesNo(
+                paste0(
+                  "Are you sure you want to drop table ", table_name,
+                  " and all dependent objects, then recreate it?\n",
+                  "This operation cannot be undone."
+                ),
+                default = FALSE
+              )
+            }
+
+            if (force) {
+
+              DBI::dbExecute(
+                database@dbconnection,
+                paste0("DROP TABLE IF EXISTS ",
+                       schema_sql,".",table_sql,
+                       " CASCADE")
+              )
+            }
+
+            DBI::dbExecute(database@dbconnection, create_sql)
+
+            database@dbinformation <- get_database_info(database@dbconnection)
+
+            invisible(schema_name)
+
+          })
+
+#' delete_table_JuJu
+#'
+#' @export
+setMethod(f = "delete_table_JuJu",
+          signature = signature(database="DataBaseJuJu"),
+          definition = function(database,
+                                schema_name,
+                                table_name,
+                                delete_verification=TRUE,
+                                ...){
+
+            database <- verify_database_connection(database)
+
+            database@dbinformation <- get_database_info(database@dbconnection)
+
+            schema_sql <- DBI::dbQuoteIdentifier(database@dbconnection, schema_name)
+            table_sql <- DBI::dbQuoteIdentifier(database@dbconnection, table_name)
+
+            if (delete_verification) {
+              user_verification <- utils::askYesNo(
+                paste0(
+                  "Are you sure you want to drop table ", table_name,
+                  " and all dependent objects, then recreate it?\n",
+                  "This operation cannot be undone."
+                ),
+                default = FALSE
+              )
+            } else{
+
+              user_verification <- TRUE
+
+            }
+
+            if (user_verification) {
+
+              drop_sql <- paste("DROP TABLE IF EXISTS",
+                                schema_sql, ".", table_sql)
+              DBI::dbExecute(database@dbconnection, drop_sql)
+
+            }
+
+            invisible(table_name)
+
+          })
 
 #' sync_trigger_JuJu
 #'
@@ -427,10 +364,6 @@ setMethod(f = "sync_trigger_JuJu",
                                    CREATE OR REPLACE FUNCTION {qsync_function}()
                                    RETURNS TRIGGER AS $$
                                    BEGIN
-
-                                   IF pg_trigger_depth() > 1 THEN
-                                     RETURN NEW;
-                                   END IF;
 
                                    UPDATE {qto_table} AS target
                                    SET {qsync_col} = NEW.{qsync_col}

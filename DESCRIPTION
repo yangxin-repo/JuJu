@@ -14,17 +14,23 @@ Imports:
     DBI,
     RPostgres,
     glue,
-    revtools
+    revtools,
+    mcptools,
+    jsonlite
 Config/roxygen2/version: 8.1.1
 Collate: 
     'ZZZ.R'
+    'subprocess-BrowserJuJu.R'
+    'database-utils_DataBaseJuJu.R'
+    'database-class_DataBaseJuJu.R'
+    'data_model-utils_data_model.R'
+    'data_model-literature.R'
+    'browser-utils_BrowserJuJu.R'
+    'browser-class_BrowserJuJu.R'
     'class-GeomSegmentJuJu.R'
-    'utils_DataBaseJuJu.R'
-    'class_DataBaseJuJu.R'
-    'utils_BrowserJuJu.R'
-    'class_BrowserJuJu.R'
-    'utils_data_model.R'
-    'data_model_literature.R'
+    'mcp-utils_screen_config.R'
+    'mcp-utils_screen.R'
+    'mcp_tools.R'
     'searching_keywords.R'
     'utills-description_statistical_analysis.R'
     'utils-ANOVA.R'
