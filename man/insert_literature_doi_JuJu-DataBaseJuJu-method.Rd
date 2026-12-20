@@ -4,7 +4,7 @@
 \alias{insert_literature_doi_JuJu,DataBaseJuJu-method}
 \title{insert_literature_doi_JuJu}
 \usage{
-\S4method{insert_literature_doi_JuJu}{DataBaseJuJu}(database, doi, ...)
+\S4method{insert_literature_doi_JuJu}{DataBaseJuJu}(database, doi, literature_type = NULL, ...)
 }
 \description{
 insert_literature_doi_JuJu

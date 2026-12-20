@@ -4,7 +4,7 @@
 \alias{get_screening_config}
 \title{get screening config}
 \usage{
-get_screening_config()
+get_screening_config(config_path)
 }
 \description{
 get screening config

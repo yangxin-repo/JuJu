@@ -4,7 +4,13 @@
 \alias{get_screening_records}
 \title{get screening records}
 \usage{
-get_screening_records(task_id, batch_list_json, batch_id)
+get_screening_records(
+  task_id,
+  batch_list_json,
+  batch_id,
+  screening_config_path,
+  task_config_path
+)
 }
 \description{
 get screening records

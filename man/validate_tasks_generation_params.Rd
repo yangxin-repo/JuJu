@@ -5,8 +5,8 @@
 \title{verify tasks generation params}
 \usage{
 validate_tasks_generation_params(
+  config_path,
   table_name,
-  disease,
   topic,
   inclusion,
   exclusion

@@ -52,6 +52,7 @@ setGeneric(name = "update_screen_table",
 setGeneric(name="insert_literature_doi_JuJu",
            def = function(database,
                           doi,
+                          literature_type=NULL,
                           ...){
              standardGeneric("insert_literature_doi_JuJu")
            })
@@ -309,6 +310,7 @@ transfer_data_flag_character_to_number <- function(df){
       df |>
         dplyr::mutate(
           "literature_type" := dplyr::case_when(
+            literature_type == NA ~ 0,
             literature_type == "Not classified" ~ 0,
             literature_type == "Guideline / Consensus" ~ 1,
             literature_type == "Randomized Controlled Trial (RCT)" ~ 2,

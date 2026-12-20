@@ -6,8 +6,7 @@
 \usage{
 add_screening_tasks_mcp(
   table_name,
-  disease,
-  topic,
+  topic_json,
   inclusion_json,
   exclusion_json = NULL
 )

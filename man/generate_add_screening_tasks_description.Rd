@@ -2,12 +2,10 @@
 % Please edit documentation in R/mcp_tools.R
 \name{generate_add_screening_tasks_description}
 \alias{generate_add_screening_tasks_description}
-\title{generate_add_screening_tasks_description
-generate add screening tasks description}
+\title{generate_add_screening_tasks_description}
 \usage{
 generate_add_screening_tasks_description()
 }
 \description{
 generate_add_screening_tasks_description
-generate add screening tasks description
 }

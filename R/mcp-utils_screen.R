@@ -3,20 +3,35 @@
 #'
 NULL
 
-#' get screening tasks batches
+#' get screening tasks batches mcp
 #'
 #' @export
+get_screening_tasks_batches_mcp <- function(task_id,
+                                            batch_list_json_path){
+
+  get_screening_tasks_batches(task_id = task_id,
+                              batch_list_json_path = batch_list_json_path,
+                              screening_config_path = getOption("JuJu.screening_config_path"),
+                              task_config_path = getOption("JuJu.task_config_path"))
+
+}
+
+#' get screening tasks batches
+#'
 get_screening_tasks_batches <- function(task_id,
-                                        batch_list_json){
+                                        batch_list_json_path,
+                                        screening_config_path,
+                                        task_config_path){
 
   tryCatch(
     expr = {
 
       validate_task_id_and_batch_id(task_id = task_id,
-                                    batch_list_json = batch_list_json)
+                                    batch_list_json = batch_list_json_path)
 
-      dt_cfg <- get_screening_config()
-      tsk_cfg <- get_screening_tasks(task_id)
+      dt_cfg <- get_screening_config(screening_config_path)
+      tsk_cfg <- get_screening_tasks(config_path = task_config_path,
+                                     task_id)
       batch_size <- dt_cfg$batch_size
 
       database <- DataBaseJuJu(dbname = dt_cfg$dbname,
@@ -25,22 +40,22 @@ get_screening_tasks_batches <- function(task_id,
                                port = dt_cfg$port)
 
       batches <- read_table_JuJu(database = database,
-                                 table_name = tsk_cfg$table_name,
+                                 table_name = tsk_cfg$table_information$table_name,
                                  schema = "literatureJuJu") |>
         dplyr::filter(!is.na(abstract)) |>
         generate_screening_batches(batch_size = batch_size)
 
       jsonlite::write_json(list(
         "task_id" = task_id,
-        "table_name" = tsk_cfg$table_name,
+        "table_name" = tsk_cfg$table_information$table_name,
         "batch" = batches
       ),
-      path=batch_list_json,
+      path=batch_list_json_path,
       pretty=TRUE,
       auto_unbox=TRUE)
 
       return(list(
-        "batch_list_json_path" = batch_list_json
+        "batch_list_json_path" = batch_list_json_path
       ))
 
     },
@@ -56,12 +71,28 @@ get_screening_tasks_batches <- function(task_id,
 
 }
 
-#' get screening records
+#' get screening records mcp
 #'
 #' @export
+get_screening_records_mcp <- function(task_id,
+                                      batch_list_json,
+                                      batch_id){
+
+  get_screening_records(task_id = task_id,
+                        batch_list_json = batch_list_json,
+                        batch_id = batch_id,
+                        screening_config_path = getOption("JuJu.screening_config_path"),
+                        task_config_path = getOption("JuJu.task_config_path"))
+
+}
+
+#' get screening records
+#'
 get_screening_records <- function(task_id,
                                   batch_list_json,
-                                  batch_id){
+                                  batch_id,
+                                  screening_config_path,
+                                  task_config_path){
 
   tryCatch(
     expr = {
@@ -70,8 +101,9 @@ get_screening_records <- function(task_id,
                                              batch_id = batch_id,
                                              batch_list_json = batch_list_json)
 
-      dt_cfg <- get_screening_config()
-      tsk_cfg <- get_screening_tasks(task_id)
+      dt_cfg <- get_screening_config(screening_config_path)
+      tsk_cfg <- get_screening_tasks(task_config_path,
+                                     task_id)
 
       database <- DataBaseJuJu(dbname = dt_cfg$dbname,
                                host = dt_cfg$host,
@@ -79,7 +111,7 @@ get_screening_records <- function(task_id,
                                port = dt_cfg$port)
 
       screen_table <- read_table_JuJu(database = database,
-                                      table_name = tsk_cfg$table_name,
+                                      table_name = tsk_cfg$table_information$table_name,
                                       schema = "literatureJuJu") |>
         dplyr::filter(id %in% batch) |>
         dplyr::filter(!is.na(abstract)) |>
@@ -88,11 +120,11 @@ get_screening_records <- function(task_id,
 
       results <- list(
         "task_id" = task_id,
-        "table_name" = tsk_cfg$table_name,
+        "table_name" = tsk_cfg$table_information$table_name,
         "batch_id" = batch_id,
         "criteria" = list(
-          "inclusion" = tsk_cfg$inclusion,
-          "exclusion" = tsk_cfg$exclusion
+          "inclusion" = tsk_cfg$screen_criteria$inclusion,
+          "exclusion" = tsk_cfg$screen_criteria$exclusion
         ),
         "records" = screen_table
       )
@@ -114,40 +146,54 @@ get_screening_records <- function(task_id,
 
 # screening_results structure
 
-jsonlite::write_json(
-  list(
+# jsonlite::write_json(
+#   list(
+#
+#   task_id = "task_1",
+#   table_name = "HBOC_art_(scopus)",
+#   batch = "batch_1",
+#   screen_results = list(
+#     "literature2" = list(
+#       doi = "10.1590/1678-4685-GMB-2025-0063",
+#       screen_flag_ai = "Selected",
+#       literature_type = "Cohort Study",
+#       screening_reason_ai = "test"
+#     )
+#   )
+#
+# ),
+# path=r"(C:\Users\91085\Desktop\test.json)",
+# pretty=TRUE,
+# auto_unbox=TRUE)
 
-  task_id = "task_1",
-  table_name = "HBOC_art_(scopus)",
-  batch = "batch_1",
-  screen_results = list(
-    "literature2" = list(
-      doi = "10.1590/1678-4685-GMB-2025-0063",
-      screen_flag_ai = "Selected",
-      literature_type = "Cohort Study",
-      screening_reason_ai = "test"
-    )
-  )
+#' submit screening records mcp
+#'
+#' @export
+submit_screening_records_mcp <- function(task_id,
+                                         screening_results_json){
 
-),
-path=r"(C:\Users\91085\Desktop\test.json)",
-pretty=TRUE,
-auto_unbox=TRUE)
+  submit_screening_records(task_id = task_id,
+                           screening_results_json = screening_results_json,
+                           screening_config_path = getOption("JuJu.screening_config_path"),
+                           task_config_path = getOption("JuJu.task_config_path"))
 
+}
 
 #' submit screening records
 #'
-#' @export
 submit_screening_records <- function(task_id,
-                                     screening_results_json){
+                                     screening_results_json,
+                                     screening_config_path,
+                                     task_config_path){
 
   tryCatch(
     expr = {
       screen_results <-  validate_screening_results_json(screening_results_json = screening_results_json,
                                                          task_id = task_id)
 
-      dt_cfg <- get_screening_config()
-      tsk_cfg <- get_screening_tasks(task_id)
+      dt_cfg <- get_screening_config(screening_config_path)
+      tsk_cfg <- get_screening_tasks(task_config_path,
+                                     task_id)
 
       database <- DataBaseJuJu(dbname = dt_cfg$dbname,
                                host = dt_cfg$host,
@@ -230,7 +276,7 @@ submit_screening_records <- function(task_id,
                submit_results <- tryCatch(
                  expr = {
                    update_screen_table(database = database,
-                                       table_name = tsk_cfg$table_name,
+                                       table_name = tsk_cfg$table_information$table_name,
                                        doi = df$doi,
                                        aim_col = "screening_reason_ai",
                                        value = df$screening_reason_ai)
@@ -276,24 +322,22 @@ submit_screening_records <- function(task_id,
 #'
 #' @export
 add_screening_tasks_mcp <- function(table_name,
-                                    disease,
-                                    topic,
+                                    topic_json,
                                     inclusion_json,
                                     exclusion_json=NULL){
+
+  task_config_path <- getOption("JuJu.task_config_path")
 
   tryCatch(
     expr = {
 
-      validate_tasks_generation_params(
-        table_name = table_name,
-        disease = disease,
-        topic = topic,
-        inclusion = inclusion,
-        exclusion = exclusion
-      )
-
       inclusion <- jsonlite::fromJSON(
         inclusion_json,
+        simplifyVector = FALSE
+      )
+
+      topic <- jsonlite::fromJSON(
+        topic_json,
         simplifyVector = FALSE
       )
 
@@ -308,11 +352,25 @@ add_screening_tasks_mcp <- function(table_name,
         )
       }
 
-      add_screening_tasks(table_name = table_name,
-                          disease = disease,
+      validate_tasks_generation_params(
+        config_path = task_config_path,
+        table_name = table_name,
+        topic = topic,
+        inclusion = inclusion,
+        exclusion = exclusion
+      )
+
+      add_screening_tasks(config_path = task_config_path,
+                          table_name = table_name,
                           topic = topic,
                           inclusion = inclusion,
                           exclusion = exclusion)
+
+      return(
+        list(
+          success = "TRUE"
+        )
+      )
 
     },
     error = function(e){
@@ -322,30 +380,6 @@ add_screening_tasks_mcp <- function(table_name,
       )
     }
   )
-
-}
-
-#' get screening tasks
-#'
-#' @export
-get_screening_tasks <- function(task_id=NULL){
-
-  config_path <- system.file("MCP",
-                             "task_list.json",
-                             package = "JuJu")
-
-  cfg <- jsonlite::read_json(config_path,
-                             simplifyVector = TRUE)
-
-  if (is.null(task_id)) {
-
-    return(cfg)
-
-  }else{
-
-    return(cfg[[task_id]])
-
-  }
 
 }
 
@@ -702,81 +736,109 @@ generate_screening_batches <- function(screen_table,
 
 }
 
+
 #' verify tasks generation params
 #'
-validate_tasks_generation_params <- function(table_name,
-                                             disease,
-                                             topic,
-                                             inclusion,
-                                             exclusion) {
+validate_tasks_generation_params <- function(
+    config_path,
+    table_name,
+    topic,
+    inclusion,
+    exclusion
+) {
 
-  # Validate character parameters
-  required_params <- list(
-    table_name = table_name,
-    disease = disease,
-    topic = topic
-  )
-
-  for (nm in names(required_params)) {
-
-    value <- required_params[[nm]]
-
-    if (
-      !is.character(value) ||
-      length(value) != 1L ||
-      is.na(value) ||
-      !nzchar(trimws(value))
-    ) {
-      stop(
-        sprintf(
-          "'%s' must be a non-empty character string.",
-          nm
-        )
-      )
-    }
+  # 1. Validate config_path
+  if (
+    !is.character(config_path) ||
+    length(config_path) != 1L ||
+    is.na(config_path) ||
+    !nzchar(trimws(config_path))
+  ) {
+    stop(
+      "'config_path' must be a non-empty character string.",
+      call. = FALSE
+    )
   }
 
-  # Validate inclusion and exclusion criteria
-  validate_criteria <- function(x, param_name) {
+  if (!grepl("\\.json$", config_path, ignore.case = TRUE)) {
+    stop(
+      "'config_path' must be a JSON file.",
+      call. = FALSE
+    )
+  }
+
+  # 2. Validate table_name
+  if (
+    !is.character(table_name) ||
+    length(table_name) != 1L ||
+    is.na(table_name) ||
+    !nzchar(trimws(table_name))
+  ) {
+    stop(
+      "'table_name' must be a non-empty character string.",
+      call. = FALSE
+    )
+  }
+
+  # 3. Validate topic, inclusion and exclusion
+  validate_text_list <- function(x, param_name,
+                                 allow_empty = FALSE) {
 
     if (!is.list(x)) {
-      stop(sprintf("'%s' must be a list.", param_name))
+      stop(
+        sprintf("'%s' must be a list.", param_name),
+        call. = FALSE
+      )
     }
 
     if (length(x) == 0L) {
-      if (identical(param_name, "inclusion")) {
-        stop("'inclusion' must contain at least one criterion.")
+
+      if (!allow_empty) {
+        stop(
+          sprintf("'%s' must contain at least one item.", param_name),
+          call. = FALSE
+        )
       }
+
       return(invisible(TRUE))
     }
 
+    # Validate names
+    item_names <- names(x)
+
     if (
-      is.null(names(x)) ||
-      anyNA(names(x)) ||
-      any(!nzchar(names(x))) ||
-      anyDuplicated(names(x))
+      is.null(item_names) ||
+      anyNA(item_names) ||
+      any(!nzchar(item_names)) ||
+      anyDuplicated(item_names)
     ) {
       stop(
         sprintf(
           "All elements in '%s' must have unique, non-empty names.",
           param_name
-        )
+        ),
+        call. = FALSE
       )
     }
 
-    if (!all(grepl("^[1-9][0-9]*$", names(x))) ||
-        !identical(
-          sort(as.integer(names(x))),
-          seq_len(length(x))
-        )) {
+    # Validate consecutive numeric names
+    if (
+      !all(grepl("^[1-9][0-9]*$", item_names)) ||
+      !identical(
+        sort(as.integer(item_names)),
+        seq_len(length(x))
+      )
+    ) {
       stop(
         sprintf(
           "The names of '%s' must be consecutive numeric strings starting from '1'.",
           param_name
-        )
+        ),
+        call. = FALSE
       )
     }
 
+    # Validate values
     valid_values <- vapply(
       x,
       function(value) {
@@ -791,18 +853,24 @@ validate_tasks_generation_params <- function(table_name,
     if (!all(valid_values)) {
       stop(
         sprintf(
-          "Every criterion in '%s' must be a non-empty character string.",
+          "Every element in '%s' must be a non-empty character string.",
           param_name
-        )
+        ),
+        call. = FALSE
       )
     }
 
     invisible(TRUE)
   }
 
-  validate_criteria(inclusion, "inclusion")
-  validate_criteria(exclusion, "exclusion")
+  validate_text_list(topic, "topic")
+  validate_text_list(inclusion, "inclusion")
+  validate_text_list(
+    exclusion,
+    "exclusion",
+    allow_empty = TRUE
+  )
 
   invisible(TRUE)
-
 }
+

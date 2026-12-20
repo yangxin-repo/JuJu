@@ -4,7 +4,7 @@
 \alias{init_screening_tasks}
 \title{init screening tasks}
 \usage{
-init_screening_tasks()
+init_screening_tasks(config_path)
 }
 \description{
 init screening tasks

@@ -4,7 +4,12 @@
 \alias{submit_screening_records}
 \title{submit screening records}
 \usage{
-submit_screening_records(task_id, screening_results_json)
+submit_screening_records(
+  task_id,
+  screening_results_json,
+  screening_config_path,
+  task_config_path
+)
 }
 \description{
 submit screening records

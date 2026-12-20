@@ -57,6 +57,7 @@ setMethod(f="insert_literature_doi_JuJu",
           signature=signature(database="DataBaseJuJu"),
           definition = function(database,
                                 doi,
+                                literature_type=NULL,
                                 ...){
 
             table_exists <- DBI::dbExistsTable(
@@ -116,6 +117,33 @@ setMethod(f="insert_literature_doi_JuJu",
               }
             }
 
+            if ((!is.null(literature_type)) &&
+                !is.null(names(literature_type))) {
+
+              total_doi <- liter_tbl |>
+                dplyr::select(doi) |>
+                unlist() |>
+                as.character()
+
+              validated_doi <- total_doi[total_doi %in% names(literature_type)]
+
+              for (x in validated_doi) {
+
+                DBI::dbExecute(
+                  database@dbconnection,
+                  glue::glue(
+                    "
+                      UPDATE {literature_id}
+                      SET literature_type = $1
+                      WHERE doi = $2
+                    "
+                  ),
+                  params = list(literature_type[x], x)
+                )
+              }
+
+            }
+
           })
 
 #' insert_literature_screen_JuJu
@@ -140,14 +168,16 @@ setMethod(f="insert_literature_screen_JuJu",
                              INSERT INTO {table_id} (
                                doi,
                                title,
-                               abstract
+                               abstract,
+                               literature_type
                              )
-                             VALUES ($1, $2, $3)
+                             VALUES ($1, $2, $3, $4)
                              ON CONFLICT (doi) DO NOTHING
                              "),
                              params = list(literature_df$doi[[i]],
                                            literature_df$title[[i]],
-                                           literature_df$abstract[[i]])
+                                           literature_df$abstract[[i]],
+                                           literature_df$literature_type[[i]])
               )
             }
 
@@ -171,6 +201,12 @@ setMethod(f = "build_bibliography_DataBaseJuJu",
             }
 
             if (is.null(bibliography_files)) {
+
+              if (is.data.frame(dataset)) {
+
+                dataset <- list(dataset)
+
+              }
 
               if (!is.list(dataset) ||
                   !all(vapply(dataset, is.data.frame, logical(1)))) {
@@ -242,6 +278,21 @@ setMethod(f = "build_bibliography_DataBaseJuJu",
               bib_na <- names(dataset)
               bib_list <- dataset
 
+              bib_list <- lapply(names(bib_list), function(df_na){
+
+                df <- bib_list[[df_na]]
+
+                if (!"literature_type" %in% colnames(df)) {
+
+                  df$literature_type <- NA
+
+                }
+
+                transfer_data_flag_character_to_number(df)
+
+              }) |>
+                setNames(names(bib_list))
+
             } else{
 
               bib_na <- bibliography_files |>
@@ -269,8 +320,13 @@ setMethod(f = "build_bibliography_DataBaseJuJu",
                 unlist() |>
                 as.character()
 
+              named_literature_type <- bib$literature_type |>
+                unlist() |>
+                setNames(doi_ls)
+
               insert_literature_doi_JuJu(database = database,
-                                         doi = doi_ls)
+                                         doi = doi_ls,
+                                         literature_type = named_literature_type)
 
               create_screen_table_JuJu(database = database,
                                        table_name = bib_name,

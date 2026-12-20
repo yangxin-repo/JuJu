@@ -4,7 +4,7 @@
 \alias{insert_literature_doi_JuJu}
 \title{insert_literature_doi_JuJu}
 \usage{
-insert_literature_doi_JuJu(database, doi, ...)
+insert_literature_doi_JuJu(database, doi, literature_type = NULL, ...)
 }
 \description{
 insert_literature_doi_JuJu

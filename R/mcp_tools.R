@@ -7,33 +7,48 @@ NULL
 #' @export
 get_JuJu_mcp_tools_screen_tasks_generate <- function() {
 
+
   list(
     "add_screening_tasks" = ellmer::tool(
       fun = add_screening_tasks_mcp,
+      name = "add_screening_tasks",
       description = generate_add_screening_tasks_description(),
       arguments = list(
+
         table_name = ellmer::type_string(
-          description = "The name of the literature table."
+          description = paste(
+            "Name of the literature database table",
+            "to be used for the screening task."
+          )
         ),
-        disease = ellmer::type_string(
-          description = "The disease or condition investigated in the screening task."
+
+        topic_json = ellmer::type_string(
+          description = paste(
+            "A JSON object containing the research topics",
+            "or scope of the screening task.",
+            "Each item must have a consecutive numeric string",
+            "as its key, starting from '1',",
+            "and a non-empty string as its value."
+          )
         ),
-        topic = ellmer::type_string(
-          description = "The research topic or scope of the screening task."
-        ),
+
         inclusion_json = ellmer::type_string(
           description = paste(
             "A JSON object containing the inclusion criteria.",
             "Each criterion must have a consecutive numeric string",
-            "as its key, starting from '1', and a non-empty string",
-            "as its value."
+            "as its key, starting from '1',",
+            "and a non-empty string as its value.",
+            "At least one inclusion criterion is required."
           )
         ),
+
         exclusion_json = ellmer::type_string(
           description = paste(
-            "A JSON object containing the exclusion criteria.",
-            "Use null or omit this argument if there are no exclusion criteria.",
-            "Otherwise, follow the same structure as inclusion_json."
+            "An optional JSON object containing the exclusion criteria.",
+            "If provided, each criterion must have a consecutive",
+            "numeric string as its key, starting from '1',",
+            "and a non-empty string as its value.",
+            "Use an empty JSON object {} if there are no exclusion criteria."
           ),
           required = FALSE
         )
@@ -49,13 +64,14 @@ get_JuJu_mcp_tools_screen_pipeline <- function() {
 
   list(
     "get_screening_tasks_batches" = ellmer::tool(
-      fun = get_screening_tasks_batches,
+      fun = get_screening_tasks_batches_mcp,
+      name = "get_screening_tasks_batches",
       description = generate_get_screening_tasks_batches_description(),
       arguments = list(
         task_id = ellmer::type_string(
           description = "The unique identifier of the screening task. Format: task_num, e.g. task_1."
         ),
-        batch_list_json = ellmer::type_string(
+        batch_list_json_path = ellmer::type_string(
           description = paste(
             "The absolute file path where the batch list JSON file",
             "will be saved.",
@@ -65,7 +81,8 @@ get_JuJu_mcp_tools_screen_pipeline <- function() {
       )
     ),
     "get_screening_records" = ellmer::tool(
-      fun = get_screening_records,
+      fun = get_screening_records_mcp,
+      name = "get_screening_records",
       description = generate_get_screening_records_description(),
       arguments = list(
         task_id = ellmer::type_string(
@@ -90,8 +107,9 @@ get_JuJu_mcp_tools_screen_pipeline <- function() {
       )
     ),
     "submit_screening_records" = ellmer::tool(
-      fun = submit_screening_records,
+      fun = submit_screening_records_mcp,
       description = generate_submit_screening_records_description(),
+      name = "submit_screening_records",
       arguments = list(
         task_id = ellmer::type_string(
           description = "The unique identifier of the screening task. Format: task_num, e.g. task_1."
@@ -115,21 +133,7 @@ get_JuJu_mcp_tools_screen_pipeline <- function() {
 generate_get_screening_tasks_batches_description <- function() {
 
   # Available screening tasks
-  tk_cfg <- get_screening_tasks()
-
-  available_task <- lapply(names(tk_cfg), function(tk_na) {
-
-    tk <- tk_cfg[[tk_na]]
-
-    glue::glue(
-      "Task ID: {tk_na}\n",
-      "Objective: Screen the literature on {tk$disease},\n",
-      "           focusing on {tolower(tk$topic)}."
-    )
-
-  }) |>
-    unlist() |>
-    paste(collapse = "\n\n")
+  available_task <- generate_available_screening_tasks()
 
   paste(
     "Initialize and coordinate an automated literature screening task.",
@@ -152,7 +156,7 @@ generate_get_screening_tasks_batches_description <- function() {
     "## 3. Input requirements",
     "",
     "1. task_id must match one of the available screening tasks.",
-    "2. batch_list_json must be an absolute file path",
+    "2. batch_list_json_path must be an absolute file path",
     "   where the batch list JSON file will be saved.",
     "3. The file path must have a .json extension.",
     "4. The parent directory must already exist.",
@@ -301,21 +305,7 @@ generate_get_screening_tasks_batches_description <- function() {
 #' generate_get_screening_records_description
 generate_get_screening_records_description <- function() {
 
-  tk_cfg <- get_screening_tasks()
-
-  available_task <- lapply(names(tk_cfg), function(tk_na) {
-
-    tk <- tk_cfg[[tk_na]]
-
-    glue::glue(
-      "Task ID: {tk_na}\n",
-      "Objective: Screen the literature on {tk$disease},\n",
-      "           focusing on {tolower(tk$topic)}."
-    )
-
-  }) |>
-    unlist() |>
-    paste(collapse = "\n\n")
+  available_task <- generate_available_screening_tasks()
 
   paste(
     "Retrieve literature records for a specified screening task and batch.",
@@ -485,10 +475,9 @@ generate_submit_screening_records_description <- function() {
   )
 }
 
+
 #' generate_add_screening_tasks_description
-#' generate add screening tasks description
 #'
-#' @export
 generate_add_screening_tasks_description <- function() {
 
   paste(
@@ -496,60 +485,70 @@ generate_add_screening_tasks_description <- function() {
     "",
     "## Purpose",
     "",
-    "This tool creates a screening task configuration containing",
-    "the research disease, topic, inclusion criteria, and exclusion",
-    "criteria. It does not perform literature screening.",
+    "This tool creates a literature screening task configuration",
+    "containing table information, research topics, inclusion",
+    "criteria, and exclusion criteria.",
+    "It does not perform literature screening.",
     "",
     "## Input requirements",
     "",
     "1. table_name:",
-    "   The name of the literature table associated with the task.",
+    "   Name of the literature table associated with the task.",
     "",
-    "2. disease:",
-    "   The disease or condition investigated in the task.",
+    "2. topic_json:",
+    "   A JSON object describing the research topics or scope",
+    "   of the screening task.",
     "",
-    "3. topic:",
-    "   The research topic or scope of the task.",
-    "",
-    "4. inclusion_json:",
+    "3. inclusion_json:",
     "   A JSON object containing the inclusion criteria.",
+    "   At least one inclusion criterion is required.",
     "",
-    "5. exclusion_json:",
-    "   A JSON object containing the exclusion criteria.",
-    "   This parameter is optional. If no exclusion criteria",
-    "   are specified, use null or omit the parameter.",
+    "4. exclusion_json:",
+    "   An optional JSON object containing the exclusion criteria.",
+    "   Use an empty JSON object {} if no exclusion criteria",
+    "   are specified.",
     "",
-    "## Criteria format",
+    "## JSON format requirements",
     "",
-    "Both inclusion_json and exclusion_json must follow",
-    "the following structure:",
+    "topic_json, inclusion_json, and exclusion_json must follow",
+    "the same JSON object structure:",
     "",
-    "- Each criterion must have a unique numeric string as its key.",
+    "- Each item must have a unique numeric string as its key.",
     "- Keys must start from '1' and be consecutively numbered.",
-    "- Each value must be a non-empty character string.",
-    "- Each criterion must describe one clear and specific requirement.",
+    "- Each value must be a non-empty string.",
+    "- An empty JSON object {} is allowed only for exclusion_json.",
+    "",
+    "Example of topic_json:",
+    '{ "1": "Hereditary Breast and Ovarian Cancer Syndrome",',
+    '  "2": "Assisted Reproductive Technology" }',
     "",
     "Example of inclusion_json:",
-    '{ "1": "The research focuses on the specified disease.",',
-    '  "2": "The study investigates the specified research topic.",',
-    '  "3": "The study meets the predefined research design requirements." }',
+    '{ "1": "The study population includes women with HBOC.",',
+    '  "2": "The study investigates assisted reproductive technology.",',
+    '  "3": "The study is a randomized controlled trial or cohort study." }',
     "",
     "Example of exclusion_json:",
     '{ "1": "Animal-only studies.",',
-    '  "2": "Studies unrelated to the research topic." }',
+    '  "2": "Review articles." }',
     "",
     "## Criteria development rules",
     "",
-    "1. Inclusion criteria must define the conditions that a study",
+    "1. Topics must clearly describe the research scope.",
+    "2. Inclusion criteria must define the conditions that a study",
     "   must satisfy to be eligible for inclusion.",
-    "2. Exclusion criteria must define the conditions that make",
+    "3. Exclusion criteria must define the conditions that make",
     "   a study ineligible.",
-    "3. Criteria must be specific, objective, and applicable",
-    "   to title, abstract, or full-text screening as appropriate.",
-    "4. Avoid vague, redundant, or contradictory criteria.",
-    "5. Do not invent eligibility requirements that have not",
+    "4. When appropriate, use the PICOS framework to develop",
+    "   clinically relevant and structured eligibility criteria:",
+    "   Population, Intervention, Comparison, Outcome, and Study design.",
+    "5. Comparison and Outcome do not necessarily need to be",
+    "   mandatory eligibility requirements.",
+    "6. Criteria must be specific, objective, and applicable",
+    "   to title, abstract, or full-text screening.",
+    "7. Avoid vague, redundant, or contradictory criteria.",
+    "8. Do not invent eligibility requirements that have not",
     "   been provided or authorized by the user.",
-    "6. Preserve the intended research scope and study design",
+    "9. Preserve the intended research scope and study design",
     "   requirements.",
     "",
     "## Task creation rules",
@@ -557,16 +556,33 @@ generate_add_screening_tasks_description <- function() {
     "1. Create a new task only when the user requests it.",
     "2. Do not overwrite or modify existing screening tasks.",
     "3. Do not reuse an existing task_id.",
-    "4. The task_id is generated automatically by the tool.",
+    "4. Generate the task_id automatically using the next",
+    "   available task identifier.",
     "5. Do not attempt to assign or invent a task_id.",
-    "6. This tool only creates a task configuration.",
-    "   It does not create a database table or modify literature records.",
+    "6. Append the new task to the existing task configuration.",
+    "7. Do not create a database table or modify literature records.",
+    "",
+    "## Task configuration structure",
+    "",
+    "Each task must follow this structure:",
+    "",
+    '{ "task_n": {',
+    '    "table_information": {',
+    '      "table_names": "literature_table_name",',
+    '      "topic": { "1": "topic_1", "2": "topic_2" }',
+    '    },',
+    '    "screen_criteria": {',
+    '      "inclusion": { "1": "criterion_1" },',
+    '      "exclusion": {}',
+    '    }',
+    '  }',
+    '}',
     "",
     "## After tool execution",
     "",
     "1. Check the returned result.",
     "2. If the operation succeeds, record the returned task_id.",
-    "3. Report the task_id and the task information to the user.",
+    "3. Report the task_id and task information to the user.",
     "4. If the operation fails, report the returned error message.",
     "5. Do not assume that the task was created unless the operation",
     "   completes successfully.",
@@ -579,4 +595,48 @@ generate_add_screening_tasks_description <- function() {
     "has been successfully created.",
     sep = "\n"
   )
+}
+
+#' generate_available_screening_tasks
+generate_available_screening_tasks <- function(){
+
+  tk_cfg <- get_screening_tasks(getOption("JuJu.task_config_path"))
+
+  available_task <- lapply(names(tk_cfg), function(tk_na) {
+
+    tk <- tk_cfg[[tk_na]]
+
+    glue::glue(
+      "Task ID: {tk_na}\n",
+      "Table Name: {tk$table_information$table_name}\n\n",
+
+      "Research Scope:\n",
+      "{paste0(
+    seq_along(tk$table_information$topic),
+    '. ',
+    unlist(tk$table_information$topic),
+    collapse = '\n'
+  )}\n\n",
+
+      "Inclusion Criteria:\n",
+      "{paste0(
+    seq_along(tk$screen_criteria$inclusion),
+    '. ',
+    unlist(tk$screen_criteria$inclusion),
+    collapse = '\n'
+  )}\n\n",
+
+      "Exclusion Criteria:\n",
+      "{paste0(
+    seq_along(tk$screen_criteria$exclusion),
+    '. ',
+    unlist(tk$screen_criteria$exclusion),
+    collapse = '\n'
+  )}"
+    )
+
+  }) |>
+    unlist() |>
+    paste(collapse = "\n\n")
+
 }

@@ -4,7 +4,12 @@
 \alias{get_screening_tasks_batches}
 \title{get screening tasks batches}
 \usage{
-get_screening_tasks_batches(task_id, batch_list_json)
+get_screening_tasks_batches(
+  task_id,
+  batch_list_json_path,
+  screening_config_path,
+  task_config_path
+)
 }
 \description{
 get screening tasks batches

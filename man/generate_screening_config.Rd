@@ -5,6 +5,7 @@
 \title{generate screening config}
 \usage{
 generate_screening_config(
+  config_path,
   dbname = "literatureJuJu",
   host = "localhost",
   port = 5432,

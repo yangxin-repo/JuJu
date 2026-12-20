@@ -4,7 +4,13 @@
 \alias{add_screening_tasks}
 \title{add screening tasks}
 \usage{
-add_screening_tasks(table_name, disease, topic, inclusion, exclusion = list())
+add_screening_tasks(
+  config_path,
+  table_name,
+  topic,
+  inclusion,
+  exclusion = list()
+)
 }
 \description{
 add screening tasks
