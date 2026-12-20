@@ -1,7 +1,36 @@
 
-Sys.setenv( UV_DEFAULT_INDEX = "https://pypi.tuna.tsinghua.edu.cn/simple")
-setwd(r"(C:\Users\91085\R_Project\review_searching)")
-source(r"(C:\Users\91085\R_Project\review_searching\renv\activate.R)")
+tryCatch(
+  expr = {
+
+    UV_DEFAULT_INDEX <- Sys.getenv("UV_DEFAULT_INDEX")
+
+  },
+  error = function(e){
+    message(
+      "Failed to set UV_DEFAULT_INDEX: ",
+      conditionMessage(e)
+    )
+  }
+)
+
+tryCatch(
+  expr = {
+
+    RENV_PROJECT <- Sys.getenv("RENV_PROJECT")
+
+    source(
+      file.path(RENV_PROJECT, "renv", "activate.R"),
+      local = FALSE
+    )
+
+  },
+  error = function(e){
+    message(
+      "Failed to set RENV_PROJECT: ",
+      conditionMessage(e)
+    )
+  }
+)
 
 # args <- c(
 #   "--workdir",

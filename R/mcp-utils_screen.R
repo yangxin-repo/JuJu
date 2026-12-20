@@ -203,6 +203,28 @@ submit_screening_records <- function(task_id,
       res_df <- transfer_screen_results_to_dataframe(screen_results$screen_results) |>
         transfer_data_flag_character_to_number()
 
+      res_df <- tryCatch(
+        expr = {
+
+          res_df$screen_flag_ai <- res_df$screen_flag_ai |>
+            unlist() |>
+            as.integer()
+
+          res_df$literature_type <- res_df$literature_type |>
+            unlist() |>
+            as.integer()
+
+          res_df
+
+        },
+        error = function(e){
+          list(
+            submit_status = "fail",
+            error_message = conditionMessage(e)
+          )
+        }
+      )
+
       submit_results <- lapply(seq(nrow(res_df)),
              function(r){
 
@@ -237,7 +259,7 @@ submit_screening_records <- function(task_id,
                    submit_results[[df$doi]][["screen_flag_ai"]] <- list(
                      submit_content = df$screen_flag_ai,
                      submit_status = "fail",
-                     error_message = "conditionMessage(e)"
+                     error_message = conditionMessage(e)
                    )
 
                    return(submit_results)
@@ -265,7 +287,7 @@ submit_screening_records <- function(task_id,
                    submit_results[[df$doi]][["literature_type"]] <- list(
                      submit_content = df$literature_type,
                      submit_status = "fail",
-                     error_message = "conditionMessage(e)"
+                     error_message = conditionMessage(e)
                    )
 
                    return(submit_results)
